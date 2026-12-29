@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit 2: Water — Interactive Science Lab</title>
+    <style>
+        :root {
+            --bg-top: #e0f2fe;
+            --bg-bottom: #f0f9ff;
+            --card-bg: rgba(255, 255, 255, 0.96);
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --secondary: #0ea5e9;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --success: #10b981;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #cbd5e1;
+            --shadow: 0 10px 30px rgba(2, 132, 199, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 45%, #e0e7ff 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0369a1 0%, #0284c7 50%, #06b6d4 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 6px 24px rgba(3, 105, 161, 0.25);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            position: relative;
+            z-index: 20;
+            overflow: hidden;
+        }
+
+        header::after {
+            content: "";
+            position: absolute;
+            right: -40px;
+            top: -40px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+
+        header > div,
+        .header-right {
+            position: relative;
+            z-index: 2;
+        }
+
+        header h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            opacity: 0.92;
+            margin-top: 0.15rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .sound-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            padding: 0.5rem 0.9rem;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sound-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .sound-btn.muted {
+            background: rgba(15, 23, 42, 0.38);
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.4rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.3rem;
+            border-radius: 12px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 0.55rem 1.05rem;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.88rem;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--primary-dark);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+        }
+
+        main {
+            flex: 1;
+            max-width: 1180px;
+            width: 100%;
+            margin: 1.5rem auto 2.5rem;
+            padding: 0 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes tabFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .lab-section {
+            display: none;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .lab-section.active {
+            display: flex;
+            animation: tabFadeIn 0.25s ease-out;
+        }
+
+        .lab-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .lab-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 18px;
+            padding: 1.3rem;
+            box-shadow: var(--shadow);
+            border: 1px solid #e2e8f0;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            background: #f8fafc;
+            border-radius: 14px;
+            border: 2px solid #bae6fd;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            box-shadow: inset 0 2px 12px rgba(2, 132, 199, 0.08);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .state-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 0.4rem 0.9rem;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.84rem;
+            color: var(--primary-dark);
+            border: 1px solid #bae6fd;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            pointer-events: none;
+        }
+
+        .temp-readout {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: #38bdf8;
+            padding: 0.4rem 0.9rem;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            font-variant-numeric: tabular-nums;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+            pointer-events: none;
+        }
+
+        .controls {
+            margin-top: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .slider-group {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .slider-group label {
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--primary);
+            height: 6px;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.65rem;
+        }
+
+        .btn-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.65rem;
+        }
+
+        .btn-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 600px) {
+            .btn-grid, .btn-grid-4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .btn {
+            padding: 0.7rem 0.85rem;
+            border: none;
+            border-radius: 11px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .btn:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-primary { background: linear-gradient(135deg, #0284c7, #0369a1); color: white; }
+        .btn-cold { background: linear-gradient(135deg, #e0f2fe, #bae6fd); color: #0c4a6e; border: 1px solid #7dd3fc; }
+        .btn-warm { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e; border: 1px solid #fcd34d; }
+        .btn-hot { background: linear-gradient(135deg, #fee2e2, #fecaca); color: #991b1b; border: 1px solid #fca5a5; }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-amber { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-tap-on { background: linear-gradient(135deg, #06b6d4, #0284c7); color: white; box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.25); }
+
+        .btn-outline { background: white; color: var(--text-main); border: 1.5px solid var(--border); }
+        .btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+        .btn-outline.selected {
+            border-color: var(--primary);
+            background: #e0f2fe;
+            color: var(--primary-dark);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+        }
+
+        .explanation-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .info-box {
+            background: #f0f9ff;
+            border-left: 5px solid var(--primary);
+            padding: 1.05rem;
+            border-radius: 0 14px 14px 0;
+            transition: all 0.3s ease;
+        }
+
+        .info-box.highlight-evap { background: #fff7ed; border-left-color: #f97316; }
+        .info-box.highlight-cond { background: #ecfeff; border-left-color: #06b6d4; }
+        .info-box.highlight-solid { background: #eef2ff; border-left-color: #4f46e5; }
+        .info-box.highlight-dissolve { background: #ecfdf5; border-left-color: #10b981; }
+        .info-box.highlight-insoluble { background: #fef2f2; border-left-color: #ef4444; }
+        .info-box.highlight-sediment { background: #fffbeb; border-left-color: #d97706; }
+        .info-box.highlight-filter { background: #f5f3ff; border-left-color: #8b5cf6; }
+
+        .info-box h2 {
+            font-size: 1.12rem;
+            margin-bottom: 0.45rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .info-box p {
+            font-size: 0.92rem;
+            line-height: 1.55;
+            color: #334155;
+            margin-bottom: 0.5rem;
+        }
+
+        .why-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            background: rgba(15, 23, 42, 0.08);
+            padding: 0.18rem 0.55rem;
+            border-radius: 999px;
+            margin-bottom: 0.45rem;
+        }
+
+        .particle-guide {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 1rem;
+        }
+
+        .particle-guide h3 {
+            font-size: 0.84rem;
+            margin-bottom: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.88rem;
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+        }
+
+        .step-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 22px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            margin-right: 0.35rem;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-main);
+            cursor: pointer;
+            background: #f0f9ff;
+            padding: 0.45rem 0.75rem;
+            border-radius: 9px;
+            border: 1px solid #bae6fd;
+        }
+
+        /* Common Misconceptions */
+        .misconceptions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        @media (max-width: 780px) {
+            .misconceptions-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .myth-card {
+            background: #fffafa;
+            border: 1px solid #fecaca;
+            border-radius: 14px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .myth-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 0.18rem 0.55rem;
+            border-radius: 999px;
+            width: fit-content;
+        }
+
+        .myth-quote {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #7f1d1d;
+            line-height: 1.4;
+        }
+
+        .fact-box {
+            background: #f0fdf4;
+            border-left: 3.5px solid #16a34a;
+            padding: 0.65rem 0.75rem;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: #14532d;
+        }
+
+        .fact-box strong {
+            color: #15803d;
+        }
+
+        .examples-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .examples-header h2 {
+            font-size: 1.15rem;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .examples-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        @media (max-width: 780px) {
+            .examples-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .example-card {
+            background: #ffffff;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .example-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(2, 132, 199, 0.14);
+        }
+
+        .example-photo {
+            width: 100%;
+            height: 150px;
+            display: block;
+            background: #e0f2fe;
+        }
+
+        .example-body {
+            padding: 0.9rem 1rem 1rem;
+        }
+
+        .example-tag {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.18rem 0.5rem;
+            border-radius: 999px;
+            margin-bottom: 0.45rem;
+        }
+
+        .tag-evap { background: #ffedd5; color: #c2410c; }
+        .tag-cond { background: #cffafe; color: #0e7490; }
+        .tag-solid { background: #e0e7ff; color: #4338ca; }
+        .tag-sol { background: #d1fae5; color: #047857; }
+        .tag-sed { background: #fef3c7; color: #b45309; }
+        .tag-filt { background: #ede9fe; color: #6d28d9; }
+
+        .example-body h3 {
+            font-size: 0.98rem;
+            margin-bottom: 0.3rem;
+            color: var(--text-main);
+        }
+
+        .example-body p {
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>💧 Unit 2: Water — Interactive Lab</h1>
+        <p>Secondary 1 Integrated Science • Particle Model, Solubility, Sedimentation &amp; Filtration</p>
+    </div>
+    <div class="header-right">
+        <button type="button" id="soundToggle" class="sound-btn" onclick="toggleSound()">🔊 Sound: On</button>
+        <nav class="nav-tabs" aria-label="Lab Tabs">
+            <button type="button" class="tab-btn active" data-tab="state-lab" onclick="switchTab('state-lab', this)">1. Changes of State</button>
+            <button type="button" class="tab-btn" data-tab="solubility-lab" onclick="switchTab('solubility-lab', this)">2. Solubility &amp; Separation</button>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <!-- ========================================== -->
+    <!-- LAB 1: CHANGES OF STATE                    -->
+    <!-- ========================================== -->
+    <section id="state-lab" class="lab-section active">
+        <div class="lab-grid">
+            <div class="card">
+                <div class="canvas-container">
+                    <canvas id="stateCanvas" width="600" height="450"></canvas>
+                    <div id="stateBadge" class="state-badge">State: Liquid Water</div>
+                    <div id="tempReadout" class="temp-readout">25°C</div>
+                </div>
+
+                <div class="controls">
+                    <div class="slider-group">
+                        <label for="tempSlider">
+                            <span>🌡️ Temperature Control</span>
+                            <span id="phenomenonLabel" style="color: var(--primary);">Normal Liquid</span>
+                        </label>
+                        <input type="range" id="tempSlider" min="-20" max="110" value="25" step="1">
+                    </div>
+
+                    <div class="btn-grid">
+                        <button type="button" class="btn btn-cold" onclick="setTempPreset(-10)">❄️ Solidification<br>(-10°C)</button>
+                        <button type="button" class="btn btn-warm" onclick="setTempPreset(25)">💧 Liquid / Condense<br>(25°C)</button>
+                        <button type="button" class="btn btn-hot" onclick="setTempPreset(100)">💨 Evaporation<br>(100°C)</button>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="coldLidToggle" onchange="toggleColdLid(this.checked)">
+                            Place Cold Lid on Beaker (Condensation &amp; Dripping)
+                        </label>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button type="button" id="tapToggleBtn" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="toggleTap()">🚰 Tap: Off</button>
+                            <button type="button" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="resetStateLab()">↺ Reset</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card explanation-panel">
+                <div id="stateExplanation" class="info-box">
+                    <span class="why-tag">Why is this happening?</span>
+                    <h2 id="expTitle">💧 Liquid Water</h2>
+                    <p id="expBody">At room temperature (25°C), water particles have enough energy to slide past one another while staying close together. This allows water to flow and take the shape of the beaker.</p>
+                    <p id="expEnergy" style="font-weight: 700; color: var(--primary-dark);"></p>
+                </div>
+
+                <div class="particle-guide">
+                    <h3>Key Terms for Unit 2</h3>
+                    <div class="legend-item">
+                        <div class="dot" style="background: #6366f1;"></div>
+                        <span><strong>Solidification (Freezing):</strong> Liquid turns to solid (ice) at 0°C as particles lose energy and settle gradually into a fixed pattern.</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="dot" style="background: #f97316;"></div>
+                        <span><strong>Evaporation:</strong> Surface liquid particles gain enough energy to escape into the air as water vapour (gas), lowering the water level.</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="dot" style="background: #06b6d4;"></div>
+                        <span><strong>Condensation &amp; Dripping:</strong> Vapour cools on the cold lid, forms droplets, and gravity pulls heavy droplets down into the water.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Common Misconceptions: Changes of State -->
+        <div class="card">
+            <div class="examples-header">
+                <h2>⚠️ Common Misconceptions: Changes of State</h2>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Check what science exams actually test</span>
+            </div>
+            <div class="misconceptions-grid">
+                <div class="myth-card">
+                    <span class="myth-label">✗ Myth</span>
+                    <div class="myth-quote">“The white cloud rising from boiling water is pure water vapour.”</div>
+                    <div class="fact-box"><strong>✓ Science Fact:</strong> Water vapour is an invisible gas. The visible white mist (“steam”) is tiny liquid water droplets that have already condensed in cooler air.</div>
+                </div>
+                <div class="myth-card">
+                    <span class="myth-label">✗ Myth</span>
+                    <div class="myth-quote">“Heating makes water particles swell up and become bigger.”</div>
+                    <div class="fact-box"><strong>✓ Science Fact:</strong> Individual water particles stay the same size. Heating gives them more kinetic energy so they move faster and spread farther apart.</div>
+                </div>
+                <div class="myth-card">
+                    <span class="myth-label">✗ Myth</span>
+                    <div class="myth-quote">“Droplets on a cold lid or cup leaked straight through the glass.”</div>
+                    <div class="fact-box"><strong>✓ Science Fact:</strong> Those droplets condensed from water vapour cooling on the cold surface—not by leaking through solid glass walls.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-Life Examples: Changes of State -->
+        <div class="card">
+            <div class="examples-header">
+                <h2>📸 Real-Life Examples: Changes of State</h2>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Observe how these happen around us every day</span>
+            </div>
+            <div class="examples-grid">
+                <div class="example-card">
+                    <svg class="example-photo" viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#bae6fd"/>
+                            </linearGradient>
+                            <linearGradient id="shirt1" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="100%" stop-color="#e2e8f0"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="320" height="150" fill="url(#sky1)"/>
+                        <circle cx="265" cy="36" r="24" fill="#fde047"/>
+                        <circle cx="265" cy="36" r="32" fill="#fde047" opacity="0.3"/>
+                        <line x1="0" y1="44" x2="320" y2="44" stroke="#475569" stroke-width="2.5"/>
+                        <path d="M55 44 L80 44 L95 62 L85 70 L78 62 L78 122 L38 122 L38 62 L31 70 L21 62 L36 44 Z" fill="url(#shirt1)" stroke="#94a3b8" stroke-width="2"/>
+                        <path d="M150 44 L175 44 L190 62 L180 70 L173 62 L173 122 L133 122 L133 62 L126 70 L116 62 L131 44 Z" fill="#fef08a" stroke="#eab308" stroke-width="2"/>
+                        <path d="M52 38 Q56 26 52 16" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+                        <path d="M68 38 Q72 26 68 16" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+                        <path d="M152 38 Q156 26 152 16" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+                        <path d="M168 38 Q172 26 168 16" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+                    </svg>
+                    <div class="example-body">
+                        <span class="example-tag tag-evap">Evaporation</span>
+                        <h3>Drying Wet Clothes</h3>
+                        <p>Sunlight and wind give liquid water particles on wet fabric enough energy to escape into the air as water vapour.</p>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <svg class="example-photo" viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="wall2" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#cffafe"/>
+                                <stop offset="100%" stop-color="#ecfeff"/>
+                            </linearGradient>
+                            <linearGradient id="glass2" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="#7dd3fc"/>
+                                <stop offset="50%" stop-color="#bae6fd"/>
+                                <stop offset="100%" stop-color="#38bdf8"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="320" height="150" fill="url(#wall2)"/>
+                        <rect x="0" y="122" width="320" height="28" fill="#cbd5e1"/>
+                        <polygon points="118,32 202,32 192,126 128,126" fill="url(#glass2)" stroke="#0284c7" stroke-width="2.5"/>
+                        <rect x="133" y="42" width="22" height="20" rx="4" fill="#ffffff" opacity="0.82"/>
+                        <rect x="162" y="46" width="22" height="20" rx="4" fill="#ffffff" opacity="0.82"/>
+                        <circle cx="132" cy="80" r="3.5" fill="#0284c7"/>
+                        <circle cx="148" cy="96" r="4.5" fill="#0284c7"/>
+                        <circle cx="176" cy="76" r="3.8" fill="#0284c7"/>
+                        <circle cx="182" cy="102" r="4.2" fill="#0284c7"/>
+                        <circle cx="160" cy="112" r="3.5" fill="#0284c7"/>
+                        <rect x="172" y="8" width="8" height="30" rx="3" fill="#f97316" transform="rotate(14 172 20)"/>
+                    </svg>
+                    <div class="example-body">
+                        <span class="example-tag tag-cond">Condensation</span>
+                        <h3>Water Droplets on a Cold Glass</h3>
+                        <p>Warm water vapour in the air touches the cold outside of an iced drink, loses energy, and condenses into liquid droplets.</p>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <svg class="example-photo" viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#c7d2fe"/>
+                                <stop offset="100%" stop-color="#eef2ff"/>
+                            </linearGradient>
+                            <linearGradient id="ice3" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="100%" stop-color="#93c5fd"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="320" height="150" fill="url(#bg3)"/>
+                        <polygon points="48,68 272,68 256,120 64,120" fill="#1e3a8a" opacity="0.2"/>
+                        <rect x="64" y="54" width="192" height="58" rx="10" fill="#64748b" stroke="#334155" stroke-width="2.5"/>
+                        <rect x="76" y="64" width="38" height="38" rx="6" fill="url(#ice3)" stroke="#60a5fa" stroke-width="1.5"/>
+                        <rect x="122" y="64" width="38" height="38" rx="6" fill="url(#ice3)" stroke="#60a5fa" stroke-width="1.5"/>
+                        <rect x="168" y="64" width="38" height="38" rx="6" fill="url(#ice3)" stroke="#60a5fa" stroke-width="1.5"/>
+                        <rect x="214" y="64" width="30" height="38" rx="6" fill="url(#ice3)" stroke="#60a5fa" stroke-width="1.5"/>
+                        <text x="58" y="34" font-size="22" fill="#4f46e5">❄</text>
+                        <text x="242" y="38" font-size="18" fill="#4f46e5">❄</text>
+                        <text x="150" y="30" font-size="14" fill="#6366f1">❄</text>
+                    </svg>
+                    <div class="example-body">
+                        <span class="example-tag tag-solid">Solidification</span>
+                        <h3>Making Ice Cubes in a Freezer</h3>
+                        <p>When water is cooled to 0°C or below in a freezer, its particles lose energy and lock tightly into solid ice cubes.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- LAB 2: SOLUBILITY, SEDIMENTATION & FILTRATION -->
+    <!-- ========================================== -->
+    <section id="solubility-lab" class="lab-section">
+        <div class="lab-grid">
+            <div class="card">
+                <div class="canvas-container">
+                    <canvas id="solCanvas" width="600" height="450"></canvas>
+                    <div id="solBadge" class="state-badge">Step 1: Choose a substance</div>
+                </div>
+
+                <div class="controls">
+                    <div>
+                        <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 0.45rem;">
+                            <span class="step-badge">1</span> Select Substance to Add to Water:
+                        </div>
+                        <div class="btn-grid-2">
+                            <button type="button" class="btn btn-outline selected" id="sub-salt" onclick="selectSubstance('salt')">🧂 Salt (Sodium chloride)</button>
+                            <button type="button" class="btn btn-outline" id="sub-sugar" onclick="selectSubstance('sugar')">🍬 Sugar</button>
+                            <button type="button" class="btn btn-outline" id="sub-sand" onclick="selectSubstance('sand')">🏖️ Sand</button>
+                            <button type="button" class="btn btn-outline" id="sub-oil" onclick="selectSubstance('oil')">🛢️ Cooking Oil</button>
+                        </div>
+                    </div>
+
+                    <div class="btn-grid-4">
+                        <button type="button" class="btn btn-primary" id="btnAdd" onclick="addSubstance()">2. Add</button>
+                        <button type="button" class="btn btn-primary" id="btnStir" onclick="stirMixture()" disabled>3. Stir</button>
+                        <button type="button" class="btn btn-amber" id="btnSediment" onclick="startSedimentation()" disabled>4. Sediment</button>
+                        <button type="button" class="btn btn-success" id="btnFilter" onclick="startFiltration()" disabled>5. Filter</button>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end;">
+                        <button type="button" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="resetSolLab()">↺ Empty &amp; Reset Apparatus</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card explanation-panel">
+                <div id="solExplanation" class="info-box">
+                    <span class="why-tag">Scientific Observation</span>
+                    <h2 id="solExpTitle">🧪 Ready to Investigate Solubility</h2>
+                    <p id="solExpBody">Select a substance, add it to water, and stir to test <strong>solubility</strong>. Then try <strong>sedimentation</strong> (letting it stand) and <strong>filtration</strong>.</p>
+                    <p id="solExpDetail" style="font-size: 0.88rem; color: var(--text-muted);"></p>
+                </div>
+
+                <div class="particle-guide">
+                    <h3>Sedimentation &amp; Filtration</h3>
+                    <div class="legend-item">
+                        <div class="dot" style="background: #d97706;"></div>
+                        <span><strong>Sedimentation:</strong> Leaving a mixture to stand so heavier insoluble particles (like sand) sink to the bottom as <strong>sediment</strong> under gravity.</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="dot" style="background: #94a3b8;"></div>
+                        <span><strong>Filter Paper:</strong> Tiny pores trap large insoluble <strong>residue</strong> while letting water and dissolved solutes pass through.</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="dot" style="background: #0ea5e9;"></div>
+                        <span><strong>Filtrate:</strong> The liquid collected in the conical flask after filtration.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Common Misconceptions: Solubility & Separation -->
+        <div class="card">
+            <div class="examples-header">
+                <h2>⚠️ Common Misconceptions: Solubility &amp; Separation</h2>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Distinguish dissolving, settling, and filtering</span>
+            </div>
+            <div class="misconceptions-grid">
+                <div class="myth-card">
+                    <span class="myth-label">✗ Myth</span>
+                    <div class="myth-quote">“Salt disappears or melts when it dissolves in water.”</div>
+                    <div class="fact-box"><strong>✓ Science Fact:</strong> Melting needs heat to change a solid into a liquid. Dissolving means salt particles disperse evenly between water particles—the salt is still there (evaporation recovers it).</div>
+                </div>
+                <div class="myth-card">
+                    <span class="myth-label">✗ Myth</span>
+                    <div class="myth-quote">“Filtration can separate dissolved salt from saltwater.”</div>
+                    <div class="fact-box"><strong>✓ Science Fact:</strong> Dissolved salt particles are tiny enough to pass straight through filter paper pores with the water. Use evaporation/distillation instead.</div>
+                </div>
+                <div class="myth-card">
+                    <span class="myth-label">✗ Myth</span>
+                    <div class="myth-quote">“Every insoluble substance sinks to form bottom sediment.”</div>
+                    <div class="fact-box"><strong>✓ Science Fact:</strong> Only insoluble substances denser than water (like sand) sink. Less-dense liquids like cooking oil float on top as a separate layer.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-Life Examples: Solubility, Sedimentation & Filtration -->
+        <div class="card">
+            <div class="examples-header">
+                <h2>📸 Real-Life Examples: Solubility, Sedimentation &amp; Filtration</h2>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Where these methods are used in daily life</span>
+            </div>
+            <div class="examples-grid">
+                <div class="example-card">
+                    <svg class="example-photo" viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="320" height="150" fill="#ecfdf5"/>
+                        <rect x="0" y="122" width="320" height="28" fill="#cbd5e1"/>
+                        <path d="M98 48 L222 48 L208 122 L112 122 Z" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+                        <path d="M220 62 Q248 62 248 84 Q248 106 214 106" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+                        <ellipse cx="160" cy="48" rx="62" ry="10" fill="#d97706"/>
+                        <line x1="160" y1="54" x2="205" y2="12" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+                        <rect x="60" y="102" width="20" height="20" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+                        <rect x="74" y="88" width="18" height="18" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M138 36 Q142 22 138 10" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M158 34 Q162 20 158 8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <div class="example-body">
+                        <span class="example-tag tag-sol">Solubility</span>
+                        <h3>Dissolving Sugar in Hot Tea</h3>
+                        <p>Sugar is soluble in water. Stirring in warm tea helps sugar particles dissolve quickly into a sweet, even solution.</p>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <svg class="example-photo" viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="320" height="150" fill="#fffbeb"/>
+                        <rect x="44" y="34" width="232" height="92" rx="8" fill="#bae6fd" stroke="#0369a1" stroke-width="3"/>
+                        <rect x="47" y="96" width="226" height="27" rx="4" fill="#b45309"/>
+                        <circle cx="90" cy="60" r="4" fill="#92400e"/>
+                        <circle cx="140" cy="72" r="4.5" fill="#92400e"/>
+                        <circle cx="205" cy="58" r="4" fill="#92400e"/>
+                        <circle cx="240" cy="80" r="3.5" fill="#92400e"/>
+                        <path d="M115 50 L115 86 M109 80 L115 86 L121 80" fill="none" stroke="#78350f" stroke-width="2.5"/>
+                        <path d="M175 50 L175 86 M169 80 L175 86 L181 80" fill="none" stroke="#78350f" stroke-width="2.5"/>
+                        <text x="160" y="114" font-size="11" font-weight="bold" fill="#fef3c7" text-anchor="middle">SETTLED MUD / SAND SEDIMENT</text>
+                    </svg>
+                    <div class="example-body">
+                        <span class="example-tag tag-sed">Sedimentation</span>
+                        <h3>Water Treatment Settling Tanks</h3>
+                        <p>Raw river water rests in large tanks so heavy mud and sand particles sink to the bottom before further cleaning.</p>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <svg class="example-photo" viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="320" height="150" fill="#f5f3ff"/>
+                        <polygon points="110,22 210,22 170,74 150,74" fill="#fef3c7" stroke="#78350f" stroke-width="2.5"/>
+                        <rect x="135" y="34" width="50" height="24" rx="4" fill="#78350f"/>
+                        <line x1="160" y1="74" x2="160" y2="108" stroke="#92400e" stroke-width="3.5"/>
+                        <circle cx="160" cy="112" r="4" fill="#92400e"/>
+                        <polygon points="132,88 188,88 202,134 118,134" fill="rgba(146,64,14,0.22)" stroke="#475569" stroke-width="2.5"/>
+                        <polygon points="122,116 198,116 201,132 119,132" fill="#78350f" opacity="0.85"/>
+                        <text x="160" y="14" font-size="10" font-weight="bold" fill="#6d28d9" text-anchor="middle">FILTER PAPER</text>
+                    </svg>
+                    <div class="example-body">
+                        <span class="example-tag tag-filt">Filtration</span>
+                        <h3>Brewing Pour-Over Coffee</h3>
+                        <p>Paper coffee filters trap insoluble coffee grounds (residue) while letting brewed liquid coffee (filtrate) drip into the pot.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    // ==========================================
+    // SOUND ENGINE (Safe Web Audio API)
+    // ==========================================
+    let audioCtx = null;
+    let soundEnabled = true;
+    let activeTab = 'state-lab';
+
+    function ensureAudio() {
+        try {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        } catch (_) {}
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        const btn = document.getElementById('soundToggle');
+        btn.textContent = soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
+        btn.classList.toggle('muted', !soundEnabled);
+        if (soundEnabled) playClick();
+    }
+
+    function playClick(freq = 520) {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.3, audioCtx.currentTime + 0.05);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.07);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        } catch (_) {}
+    }
+
+    function playDrip() {
+        if (!soundEnabled || activeTab !== 'state-lab') return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const base = 700 + Math.random() * 260;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(base, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(base * 0.45, audioCtx.currentTime + 0.09);
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.12);
+        } catch (_) {}
+    }
+
+    function playIceChime() {
+        if (!soundEnabled || activeTab !== 'state-lab') return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+            [1046, 1318].forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.07);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime + i * 0.07);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.07 + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + i * 0.07);
+                osc.stop(audioCtx.currentTime + i * 0.07 + 0.28);
+            });
+        } catch (_) {}
+    }
+
+    function playBubble() {
+        if (!soundEnabled || activeTab !== 'state-lab') return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const startF = 240 + Math.random() * 160;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(startF, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(startF * 2.2, audioCtx.currentTime + 0.08);
+            gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        } catch (_) {}
+    }
+
+    function playPourNoise(duration = 0.45) {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+            const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(900, audioCtx.currentTime);
+            filter.Q.setValueAtTime(1.2, audioCtx.currentTime);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        } catch (_) {}
+    }
+
+    // ==========================================
+    // NAVIGATION
+    // ==========================================
+    function switchTab(tabId, btn) {
+        activeTab = tabId;
+        playClick(600);
+        document.querySelectorAll('.lab-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        const target = document.getElementById(tabId);
+        if (target) target.classList.add('active');
+        if (btn) btn.classList.add('active');
+    }
+
+    // ==========================================
+    // SHARED VERTICAL SECTION APPARATUS HELPERS
+    // ==========================================
+    function drawSectionBeaker(ctx, x, y, w, h, wallT = 6, baseT = 9, lipFlare = 8) {
+        const innerX = x + wallT;
+        const innerW = w - wallT * 2;
+        const innerBottom = y + h - baseT;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x - lipFlare, y);
+        ctx.quadraticCurveTo(x, y + 3, x, y + 14);
+        ctx.lineTo(x, y + h - 4);
+        ctx.quadraticCurveTo(x, y + h, x + 4, y + h);
+        ctx.lineTo(x + w - 4, y + h);
+        ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - 4);
+        ctx.lineTo(x + w, y + 14);
+        ctx.quadraticCurveTo(x + w, y + 3, x + w + lipFlare, y);
+        ctx.lineTo(x + w + lipFlare, y + 5);
+        ctx.quadraticCurveTo(innerX + innerW, y + 7, innerX + innerW, y + 15);
+        ctx.lineTo(innerX + innerW, innerBottom);
+        ctx.lineTo(innerX, innerBottom);
+        ctx.lineTo(innerX, y + 15);
+        ctx.quadraticCurveTo(innerX, y + 7, x - lipFlare, y + 5);
+        ctx.closePath();
+
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+        ctx.fill('evenodd');
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(innerX + 4, y + 20);
+        ctx.lineTo(innerX + 4, innerBottom - 8);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        return { innerX, innerW, innerBottom };
+    }
+
+    // ==========================================
+    // LAB 1: CHANGES OF STATE (PARTICLE SIM)
+    // ==========================================
+    const sCanvas = document.getElementById('stateCanvas');
+    const sCtx = sCanvas.getContext('2d');
+    const tempSlider = document.getElementById('tempSlider');
+    const tempReadout = document.getElementById('tempReadout');
+    const stateBadge = document.getElementById('stateBadge');
+    const phenomenonLabel = document.getElementById('phenomenonLabel');
+    const stateExpBox = document.getElementById('stateExplanation');
+    const expTitle = document.getElementById('expTitle');
+    const expBody = document.getElementById('expBody');
+    const expEnergy = document.getElementById('expEnergy');
+
+    let currentTemp = 25;
+    let prevTemp = 25;
+    let hasColdLid = false;
+    let tapOn = false;
+    let droplets = [];
+    let ripples = [];
+    let overflowDrops = [];
+    let lastBubbleTime = 0;
+
+    const bx = 130, by = 112, bw = 340, bh = 276;
+    const bWallT = 7, bBaseT = 10, bLip = 9;
+    const innerBx = bx + bWallT;
+    const innerBw = bw - bWallT * 2;
+    const innerBottomY = by + bh - bBaseT;
+    const defaultWaterSurfaceY = 232;
+    const maxWaterSurfaceY = by + 5;
+    const minWaterSurfaceY = innerBottomY - 12;
+    let waterSurfaceY = defaultWaterSurfaceY;
+
+    let particles = [];
+    function initParticles() {
+        particles = [];
+        droplets = [];
+        ripples = [];
+        overflowDrops = [];
+        waterSurfaceY = defaultWaterSurfaceY;
+        const cols = 10, rows = 6;
+        for (let i = 0; i < cols * rows; i++) {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            particles.push({
+                x: innerBx + 28 + col * 30,
+                y: waterSurfaceY + 24 + row * 21,
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 2,
+                homeX: innerBx + 28 + col * 30,
+                homeY: waterSurfaceY + 24 + row * 21,
+                freeze: 0,
+                state: 'liquid'
+            });
+        }
+    }
+
+    // Keep Tap button disabled whenever the cold glass lid is on the beaker
+    function syncTapButtonState() {
+        const tapBtn = document.getElementById('tapToggleBtn');
+        if (!tapBtn) return;
+
+        if (hasColdLid && tapOn) {
+            tapOn = false;
+            tapBtn.textContent = '🚰 Tap: Off';
+            tapBtn.classList.remove('btn-tap-on');
+            tapBtn.classList.add('btn-outline');
+        }
+
+        tapBtn.disabled = hasColdLid;
+    }
+
+    function toggleTap() {
+        if (hasColdLid) return;
+        tapOn = !tapOn;
+        const btn = document.getElementById('tapToggleBtn');
+        btn.textContent = tapOn ? '🚰 Tap: On' : '🚰 Tap: Off';
+        btn.classList.toggle('btn-tap-on', tapOn);
+        btn.classList.toggle('btn-outline', !tapOn);
+        if (tapOn) playPourNoise(0.35);
+        else playClick(420);
+    }
+
+    function setTempPreset(t) {
+        tempSlider.value = t;
+        updateTemperature(t);
+        if (t <= 0) playIceChime();
+        else if (t >= 80) playBubble();
+        else playClick(500);
+    }
+
+    function toggleColdLid(checked) {
+        playClick(checked ? 680 : 420);
+        hasColdLid = checked;
+        if (!checked) droplets = [];
+        syncTapButtonState();
+        updateExplanation();
+    }
+
+    function resetStateLab() {
+        playClick(440);
+        hasColdLid = false;
+        tapOn = false;
+        const tapBtn = document.getElementById('tapToggleBtn');
+        tapBtn.textContent = '🚰 Tap: Off';
+        tapBtn.classList.remove('btn-tap-on');
+        tapBtn.classList.add('btn-outline');
+        document.getElementById('coldLidToggle').checked = false;
+        tempSlider.value = 25;
+        updateTemperature(25);
+        syncTapButtonState();
+        initParticles();
+    }
+
+    tempSlider.addEventListener('input', (e) => {
+        updateTemperature(parseInt(e.target.value, 10));
+    });
+
+    function updateTemperature(t) {
+        const crossedFreeze = prevTemp > 0 && t <= 0;
+        prevTemp = currentTemp;
+        currentTemp = t;
+        tempReadout.textContent = `${t}°C`;
+        if (crossedFreeze && activeTab === 'state-lab') playIceChime();
+        updateExplanation();
+    }
+
+    function updateExplanation() {
+        stateExpBox.className = 'info-box';
+        if (currentTemp <= 0) {
+            stateBadge.textContent = 'State: Solid (Ice)';
+            phenomenonLabel.textContent = 'Solidification (Freezing)';
+            phenomenonLabel.style.color = '#4f46e5';
+            stateExpBox.classList.add('highlight-solid');
+            expTitle.textContent = '❄️ Solidification (Freezing)';
+            expBody.textContent = 'When water cools to 0°C or below, particles lose thermal energy and slow down gradually—settling into a fixed crystal lattice without snapping into place.';
+            expEnergy.textContent = 'Energy: Low • Particles decelerate and vibrate in fixed positions.';
+        } else if (hasColdLid && currentTemp >= 35) {
+            stateBadge.textContent = 'Condensation & Gravity Dripping';
+            phenomenonLabel.textContent = 'Condensation + Dripping';
+            phenomenonLabel.style.color = '#06b6d4';
+            stateExpBox.classList.add('highlight-cond');
+            expTitle.textContent = '💧 Condensation & Dripping Under Gravity';
+            expBody.textContent = 'Warm water vapour loses energy on the cold glass lid and condenses into liquid droplets. As each droplet grows heavier, gravity overcomes surface tension, pulling the droplet down to drip back into the beaker.';
+            expEnergy.textContent = 'Forces: Cooling condenses vapour; gravity accelerates heavy droplets downward.';
+        } else if (currentTemp >= 80) {
+            stateBadge.textContent = currentTemp >= 100 ? 'State: Gas (Boiling / Evaporation)' : 'Phenomenon: Fast Evaporation';
+            phenomenonLabel.textContent = 'Evaporation';
+            phenomenonLabel.style.color = '#f97316';
+            stateExpBox.classList.add('highlight-evap');
+            expTitle.textContent = currentTemp >= 100 ? '💨 Boiling & Rapid Evaporation' : '☀️ Evaporation';
+            expBody.textContent = 'Heating gives water particles more kinetic energy so they move faster. At the surface, fast-moving particles break free into the air as water vapour, causing the water level to drop.';
+            expEnergy.textContent = 'Energy: High • Particles move fast and spread far apart.';
+        } else {
+            stateBadge.textContent = 'State: Liquid Water';
+            phenomenonLabel.textContent = prevTemp > currentTemp ? 'Cooling' : 'Normal Liquid';
+            phenomenonLabel.style.color = 'var(--primary)';
+            expTitle.textContent = '💧 Liquid Water';
+            expBody.textContent = 'Between 1°C and 79°C, water is mostly a liquid. Particles are still close together but have enough energy to slide past one another. A few fast particles at the surface slowly evaporate into the air.';
+            expEnergy.textContent = 'Energy: Medium • Particles slide past one another.';
+        }
+    }
+
+    function drawStateLab() {
+        sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+
+        if (currentTemp <= 0) sCtx.fillStyle = '#eef2ff';
+        else if (currentTemp >= 80) sCtx.fillStyle = '#fff7ed';
+        else sCtx.fillStyle = '#f8fafc';
+        sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
+
+        const now = Date.now();
+
+        if (currentTemp >= 80 && !hasColdLid && waterSurfaceY < minWaterSurfaceY) {
+            waterSurfaceY = Math.min(minWaterSurfaceY, waterSurfaceY + (currentTemp >= 100 ? 0.12 : 0.05));
+        }
+
+        if (tapOn && !hasColdLid) {
+            if (waterSurfaceY > maxWaterSurfaceY) {
+                waterSurfaceY = Math.max(maxWaterSurfaceY, waterSurfaceY - 0.85);
+                if (Math.random() < 0.25) {
+                    ripples.push({ x: bx + 68, radius: 2, alpha: 0.7 });
+                }
+            } else {
+                if (Math.random() < 0.65) {
+                    overflowDrops.push({
+                        x: bx - bLip + Math.random() * 4,
+                        y: by + 2,
+                        vx: -(1.2 + Math.random() * 1.1),
+                        vy: 0.4 + Math.random() * 0.6,
+                        r: 3 + Math.random() * 2.2,
+                        alpha: 0.9
+                    });
+                    overflowDrops.push({
+                        x: bx + bw + bLip - Math.random() * 4,
+                        y: by + 2,
+                        vx: 1.2 + Math.random() * 1.1,
+                        vy: 0.4 + Math.random() * 0.6,
+                        r: 3 + Math.random() * 2.2,
+                        alpha: 0.9
+                    });
+                }
+            }
+        }
+
+        if (currentTemp >= 60) {
+            if (activeTab === 'state-lab' && currentTemp >= 95 && now - lastBubbleTime > 380) {
+                lastBubbleTime = now;
+                playBubble();
+            }
+            const intensity = Math.min(1, (currentTemp - 60) / 50);
+            sCtx.fillStyle = '#475569';
+            sCtx.fillRect(bx + 35, by + bh + 22, bw - 70, 14);
+            for (let i = 0; i < 5; i++) {
+                const fx = bx + 55 + i * 57;
+                const fh = 14 + intensity * 20 + Math.sin(now / 80 + i) * 4;
+                sCtx.beginPath();
+                sCtx.moveTo(fx - 14, by + bh + 22);
+                sCtx.quadraticCurveTo(fx, by + bh + 22 - fh, fx + 14, by + bh + 22);
+                sCtx.fillStyle = `rgba(249, 115, 22, ${0.45 + intensity * 0.45})`;
+                sCtx.fill();
+            }
+        } else if (currentTemp <= 0) {
+            sCtx.fillStyle = '#93c5fd';
+            sCtx.fillRect(bx - 6, by + bh + 6, bw + 12, 20);
+            sCtx.strokeStyle = '#1e3a8a';
+            sCtx.lineWidth = 1.5;
+            sCtx.strokeRect(bx - 6, by + bh + 6, bw + 12, 20);
+            sCtx.fillStyle = '#1e3a8a';
+            sCtx.font = 'bold 11px sans-serif';
+            sCtx.textAlign = 'center';
+            sCtx.fillText('COOLING PLATE SECTION (BELOW 0°C)', bx + bw / 2, by + bh + 20);
+        }
+
+        sCtx.save();
+        sCtx.beginPath();
+        sCtx.rect(innerBx, waterSurfaceY, innerBw, innerBottomY - waterSurfaceY);
+        sCtx.clip();
+
+        sCtx.fillStyle = currentTemp <= 0 ? 'rgba(129, 140, 248, 0.34)' : 'rgba(14, 165, 233, 0.24)';
+        sCtx.fillRect(innerBx, waterSurfaceY, innerBw, innerBottomY - waterSurfaceY);
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+            const r = ripples[i];
+            r.radius += 0.9;
+            r.alpha -= 0.025;
+            if (r.alpha <= 0) {
+                ripples.splice(i, 1);
+                continue;
+            }
+            sCtx.beginPath();
+            sCtx.ellipse(r.x, waterSurfaceY, r.radius * 2.2, r.radius * 0.45, 0, 0, Math.PI * 2);
+            sCtx.strokeStyle = `rgba(2, 132, 199, ${r.alpha})`;
+            sCtx.lineWidth = 1.8;
+            sCtx.stroke();
+        }
+        sCtx.restore();
+
+        sCtx.beginPath();
+        sCtx.moveTo(innerBx, waterSurfaceY);
+        sCtx.lineTo(innerBx + innerBw, waterSurfaceY);
+        sCtx.strokeStyle = 'rgba(3, 105, 161, 0.55)';
+        sCtx.lineWidth = 2;
+        sCtx.stroke();
+
+        const tapNozzleX = bx + 68;
+        const tapNozzleY = 74;
+        sCtx.save();
+        sCtx.fillStyle = '#94a3b8';
+        sCtx.strokeStyle = '#334155';
+        sCtx.lineWidth = 2;
+        sCtx.fillRect(0, 44, tapNozzleX + 10, 14);
+        sCtx.strokeRect(-2, 44, tapNozzleX + 12, 14);
+        sCtx.fillRect(tapNozzleX - 8, 56, 16, 18);
+        sCtx.strokeRect(tapNozzleX - 8, 56, 16, 18);
+        sCtx.fillStyle = (tapOn && !hasColdLid) ? '#0284c7' : '#ef4444';
+        sCtx.fillRect(tapNozzleX - 18, 34, 36, 7);
+        sCtx.strokeRect(tapNozzleX - 18, 34, 36, 7);
+        sCtx.fillRect(tapNozzleX - 4, 38, 8, 8);
+        if (tapOn && !hasColdLid) {
+            const wave = Math.sin(now / 65) * 1.6;
+            sCtx.beginPath();
+            sCtx.moveTo(tapNozzleX, tapNozzleY);
+            sCtx.quadraticCurveTo(tapNozzleX + wave, (tapNozzleY + waterSurfaceY) / 2, tapNozzleX, waterSurfaceY + 4);
+            sCtx.strokeStyle = 'rgba(14, 165, 233, 0.78)';
+            sCtx.lineWidth = 8;
+            sCtx.lineCap = 'round';
+            sCtx.stroke();
+        }
+        sCtx.restore();
+
+        for (let i = overflowDrops.length - 1; i >= 0; i--) {
+            const od = overflowDrops[i];
+            od.vy += 0.24;
+            od.x += od.vx;
+            od.y += od.vy;
+            od.alpha -= 0.022;
+            if (od.alpha <= 0 || od.y > sCanvas.height) {
+                overflowDrops.splice(i, 1);
+                continue;
+            }
+            sCtx.save();
+            sCtx.globalAlpha = od.alpha;
+            sCtx.beginPath();
+            sCtx.arc(od.x, od.y, od.r, 0, Math.PI * 2);
+            sCtx.fillStyle = '#0ea5e9';
+            sCtx.fill();
+            sCtx.restore();
+        }
+
+        const speedFactor = 0.5 + (Math.max(0, currentTemp) / 100) * 3.8;
+
+        particles.forEach((p) => {
+            if (currentTemp <= 0) {
+                if (p.state === 'gas' && p.y < waterSurfaceY + 10) {
+                    p.vx *= 0.94;
+                    p.vy = Math.min(1.1, Math.max(0.4, p.vy + 0.04));
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.x < innerBx + 8) p.x = innerBx + 8;
+                    if (p.x > innerBx + innerBw - 8) p.x = innerBx + innerBw - 8;
+                } else {
+                    p.freeze = Math.min(1, p.freeze + 0.012);
+                    p.vx *= 0.88;
+                    p.vy *= 0.88;
+
+                    const clampedHomeY = Math.max(waterSurfaceY + 8, Math.min(innerBottomY - 8, p.homeY));
+                    const dx = p.homeX - p.x;
+                    const dy = clampedHomeY - p.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    const maxDrift = 0.35 + p.freeze * 0.75;
+                    const pull = Math.min(maxDrift, dist * 0.018 * p.freeze);
+
+                    p.x += (dx / dist) * pull + p.vx * (1 - p.freeze) + (Math.random() - 0.5) * 0.45 * p.freeze;
+                    p.y += (dy / dist) * pull + p.vy * (1 - p.freeze) + (Math.random() - 0.5) * 0.45 * p.freeze;
+
+                    p.state = p.freeze > 0.65 ? 'solid' : 'liquid';
+                }
+            } else {
+                p.freeze = Math.max(0, p.freeze - 0.03);
+                if (p.state === 'solid' && p.freeze < 0.5) p.state = 'liquid';
+
+                if (p.state === 'liquid') {
+                    const currentSpeed = Math.hypot(p.vx, p.vy);
+                    if (currentSpeed < 0.05) {
+                        const angle = Math.random() * Math.PI * 2;
+                        p.vx = Math.cos(angle) * 0.6;
+                        p.vy = Math.sin(angle) * 0.6;
+                    } else if (currentSpeed < 1.0) {
+                        p.vx *= 1.06;
+                        p.vy *= 1.06;
+                    }
+                }
+
+                const evapChance = currentTemp >= 100 ? 0.032 : (currentTemp >= 70 ? 0.014 : 0.0008);
+                if (p.state !== 'gas' && p.y < waterSurfaceY + 18 && Math.random() < evapChance) {
+                    p.state = 'gas';
+                    p.vy = -(1.5 + Math.random() * 2.2);
+                    p.vx = (Math.random() - 0.5) * 2;
+                    if (!hasColdLid && waterSurfaceY < minWaterSurfaceY) {
+                        waterSurfaceY = Math.min(minWaterSurfaceY, waterSurfaceY + 0.16);
+                    }
+                }
+
+                if (p.state === 'liquid') {
+                    p.x += p.vx * speedFactor * 0.55;
+                    p.y += p.vy * speedFactor * 0.55;
+
+                    if (p.x < innerBx + 8) { p.x = innerBx + 8; p.vx = Math.abs(p.vx); }
+                    if (p.x > innerBx + innerBw - 8) { p.x = innerBx + innerBw - 8; p.vx = -Math.abs(p.vx); }
+                    if (p.y < waterSurfaceY + 7) { p.y = waterSurfaceY + 7; p.vy = Math.abs(p.vy); }
+                    if (p.y > innerBottomY - 8) { p.y = innerBottomY - 8; p.vy = -Math.abs(p.vy); }
+                } else {
+                    p.x += p.vx * 0.8;
+                    p.y += p.vy * 0.8;
+
+                    if (p.x < innerBx + 6 || p.x > innerBx + innerBw - 6) p.vx *= -1;
+
+                    if (hasColdLid && p.y <= by + 18) {
+                        p.state = 'liquid';
+                        p.y = waterSurfaceY + 25 + Math.random() * Math.max(10, innerBottomY - waterSurfaceY - 35);
+                        p.x = innerBx + 20 + Math.random() * (innerBw - 40);
+                        p.vy = Math.abs(p.vy);
+                        if (droplets.length < 14) {
+                            droplets.push({
+                                x: innerBx + 20 + Math.random() * (innerBw - 40),
+                                y: by + 12,
+                                r: 3.2,
+                                vy: 0,
+                                falling: false
+                            });
+                        }
+                    } else if (!hasColdLid && p.y < 15) {
+                        p.state = 'liquid';
+                        p.y = waterSurfaceY + 20 + Math.random() * Math.max(10, innerBottomY - waterSurfaceY - 30);
+                        p.x = innerBx + 16 + Math.random() * (innerBw - 32);
+                    } else if (currentTemp < 35 && p.y < by + 60 && Math.random() < 0.05) {
+                        p.state = 'liquid';
+                        p.vy = Math.abs(p.vy);
+                    }
+                }
+            }
+
+            sCtx.beginPath();
+            sCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+            if (p.state === 'solid') sCtx.fillStyle = '#4f46e5';
+            else if (p.state === 'gas') sCtx.fillStyle = '#f97316';
+            else sCtx.fillStyle = '#0284c7';
+            sCtx.fill();
+            sCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+            sCtx.lineWidth = 1.5;
+            sCtx.stroke();
+        });
+
+        drawSectionBeaker(sCtx, bx, by, bw, bh, bWallT, bBaseT, bLip);
+
+        sCtx.lineWidth = 2;
+        sCtx.strokeStyle = '#64748b';
+        for (let y = by + 62; y < innerBottomY; y += 48) {
+            sCtx.beginPath();
+            sCtx.moveTo(bx, y);
+            sCtx.lineTo(bx + 15, y);
+            sCtx.stroke();
+        }
+
+        if (hasColdLid) {
+            const lidX = bx - bLip - 6;
+            const lidW = bw + (bLip + 6) * 2;
+            const lidY = by - 16;
+            const lidH = 15;
+
+            sCtx.fillStyle = '#bae6fd';
+            sCtx.fillRect(lidX, lidY, lidW, lidH);
+            sCtx.strokeStyle = '#0369a1';
+            sCtx.lineWidth = 2.2;
+            sCtx.strokeRect(lidX, lidY, lidW, lidH);
+
+            sCtx.strokeStyle = 'rgba(3, 105, 161, 0.35)';
+            sCtx.lineWidth = 1.2;
+            for (let hx = lidX + 8; hx < lidX + lidW - 6; hx += 14) {
+                sCtx.beginPath();
+                sCtx.moveTo(hx, lidY + lidH);
+                sCtx.lineTo(hx + 8, lidY);
+                sCtx.stroke();
+            }
+
+            sCtx.fillStyle = '#0c4a6e';
+            sCtx.font = 'bold 10.5px sans-serif';
+            sCtx.textAlign = 'center';
+            sCtx.fillText('COLD LID (VERTICAL SECTION)', bx + bw / 2, lidY - 5);
+
+            if (currentTemp > 0 && droplets.length < 6 && Math.random() < 0.025) {
+                droplets.push({
+                    x: innerBx + 25 + Math.random() * (innerBw - 50),
+                    y: lidY + lidH + 2,
+                    r: 3.0,
+                    vy: 0,
+                    falling: false
+                });
+            }
+
+            for (let i = droplets.length - 1; i >= 0; i--) {
+                const d = droplets[i];
+                if (!d.falling) {
+                    d.r += (currentTemp >= 50 ? 0.07 : 0.03);
+                    if (d.r >= 7.2) {
+                        d.falling = true;
+                        d.vy = 0.8;
+                    }
+                } else {
+                    d.vy += 0.24;
+                    d.y += d.vy;
+                }
+
+                sCtx.beginPath();
+                if (d.falling) {
+                    sCtx.moveTo(d.x, d.y - d.r * 1.6);
+                    sCtx.quadraticCurveTo(d.x + d.r, d.y, d.x, d.y + d.r);
+                    sCtx.quadraticCurveTo(d.x - d.r, d.y, d.x, d.y - d.r * 1.6);
+                } else {
+                    sCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                }
+                sCtx.fillStyle = '#0284c7';
+                sCtx.fill();
+
+                if (d.y >= waterSurfaceY) {
+                    ripples.push({ x: d.x, radius: 3, alpha: 0.85 });
+                    if (waterSurfaceY > maxWaterSurfaceY) {
+                        waterSurfaceY = Math.max(maxWaterSurfaceY, waterSurfaceY - 0.12);
+                    }
+                    playDrip();
+                    droplets.splice(i, 1);
+                }
+            }
+        }
+
+        requestAnimationFrame(drawStateLab);
+    }
+
+    // ==========================================
+    // LAB 2: SOLUBILITY, SEDIMENTATION & FILTRATION
+    // ==========================================
+    const fCanvas = document.getElementById('solCanvas');
+    const fCtx = fCanvas.getContext('2d');
+    const solBadge = document.getElementById('solBadge');
+    const solExpBox = document.getElementById('solExplanation');
+    const solExpTitle = document.getElementById('solExpTitle');
+    const solExpBody = document.getElementById('solExpBody');
+    const solExpDetail = document.getElementById('solExpDetail');
+
+    const substances = {
+        salt: {
+            name: 'Salt',
+            soluble: true,
+            color: '#f1f5f9',
+            border: '#94a3b8',
+            dissolvedColor: 'rgba(14, 165, 233, 0.25)',
+            type: 'solid',
+            desc: 'Salt is <strong>soluble</strong> in water. When stirred, salt particles break apart and spread evenly among water particles, forming a clear <strong>salt solution</strong>.',
+            sedimentNote: 'No sediment forms! Because dissolved salt particles are evenly mixed and tiny, gravity cannot pull them out of the solution to settle at the bottom.',
+            filterNote: 'Dissolved salt particles pass right through the tiny pores of the filter paper with the water. Filtration <strong>cannot</strong> separate dissolved salt.'
+        },
+        sugar: {
+            name: 'Sugar',
+            soluble: true,
+            color: '#fde68a',
+            border: '#d97706',
+            dissolvedColor: 'rgba(251, 191, 36, 0.16)',
+            type: 'solid',
+            desc: 'Sugar is <strong>soluble</strong> in water. Stirring helps sugar particles dissolve evenly into a clear <strong>sugar solution</strong>.',
+            sedimentNote: 'No sediment forms! Dissolved sugar stays evenly dispersed throughout the water and does not settle at the bottom.',
+            filterNote: 'Dissolved sugar is much smaller than the pores in the filter paper, so it passes through in the <strong>filtrate</strong> with no residue left behind.'
+        },
+        sand: {
+            name: 'Sand',
+            soluble: false,
+            color: '#d97706',
+            border: '#92400e',
+            dissolvedColor: 'rgba(14, 165, 233, 0.2)',
+            type: 'solid',
+            desc: 'Sand is <strong>insoluble</strong> in water. Stirring suspends the grains temporarily, but they do not dissolve.',
+            sedimentNote: '<strong>Sedimentation occurs!</strong> Left undisturbed, gravity pulls the heavier insoluble sand grains down to the bottom of the beaker as a distinct <strong>sediment</strong> layer.',
+            filterNote: 'Sand grains are trapped on the filter paper as the <strong>residue</strong>, while clear water passes through as the <strong>filtrate</strong>.'
+        },
+        oil: {
+            name: 'Cooking Oil',
+            soluble: false,
+            color: '#facc15',
+            border: '#ca8a04',
+            dissolvedColor: 'rgba(14, 165, 233, 0.2)',
+            type: 'liquid',
+            desc: 'Cooking oil is <strong>insoluble</strong> (immiscible) in water. Because oil is less dense than water, it floats on top.',
+            sedimentNote: 'No bottom sediment forms! Because oil is <em>less dense</em> than water, it rises and floats as a separate top layer instead of sinking.',
+            filterNote: 'Oil does not dissolve in water. A <strong>separating funnel</strong> is better than filtration for separating two immiscible liquids, though some oil clings to the paper.'
+        }
+    };
+
+    let selectedSub = 'salt';
+    let solStage = 'empty';
+    let solParticles = [];
+    let stirTimer = 0;
+    let sedimentProgress = 0;
+    let filterProgress = 0;
+    let flowDrops = [];
+    let flaskRipple = 0;
+
+    function selectSubstance(key) {
+        playClick(540);
+        selectedSub = key;
+        document.querySelectorAll('[id^="sub-"]').forEach(b => b.classList.remove('selected'));
+        const el = document.getElementById(`sub-${key}`);
+        if (el) el.classList.add('selected');
+        if (solStage !== 'empty') resetSolLab();
+    }
+
+    function addSubstance() {
+        playClick(620);
+        solStage = 'added';
+        stirTimer = 0;
+        const sub = substances[selectedSub];
+        const cx = 175, cy = 310;
+        solParticles = Array.from({ length: 42 }, (_, i) => {
+            const angle = (i / 42) * Math.PI * 2 + Math.random() * 0.4;
+            const radius = 14 + Math.random() * 56;
+            return {
+                angle,
+                radius,
+                angularSpeed: 0.08 + Math.random() * 0.06,
+                x: cx + Math.cos(angle) * radius,
+                y: sub.type === 'liquid' ? 248 + Math.random() * 14 : 342 + Math.random() * 18,
+                r: sub.name === 'Sand' ? 4.4 : 3.6,
+                alpha: 1
+            };
+        });
+        document.getElementById('btnAdd').disabled = true;
+        document.getElementById('btnStir').disabled = false;
+        document.getElementById('btnSediment').disabled = true;
+        document.getElementById('btnFilter').disabled = true;
+        solBadge.textContent = `Step 2: ${sub.name} added to water`;
+        solExpBox.className = 'info-box';
+        solExpTitle.textContent = `Added ${sub.name} to Water`;
+        solExpBody.innerHTML = `Click <strong>"3. Stir"</strong> to mix <strong>${sub.name}</strong> with water.`;
+        solExpDetail.textContent = '';
+    }
+
+    function stirMixture() {
+        playPourNoise(0.55);
+        solStage = 'stirring';
+        stirTimer = 1.0;
+        document.getElementById('btnStir').disabled = true;
+        document.getElementById('btnSediment').disabled = true;
+        document.getElementById('btnFilter').disabled = true;
+        solBadge.textContent = 'Stirring vortex in progress...';
+    }
+
+    function finishStirring() {
+        const sub = substances[selectedSub];
+        solStage = 'stirred';
+        document.getElementById('btnSediment').disabled = false;
+        document.getElementById('btnFilter').disabled = false;
+        solBadge.textContent = sub.soluble ? `${sub.name} Dissolved (Soluble)` : `${sub.name} Suspended (Insoluble)`;
+        solExpBox.className = sub.soluble ? 'info-box highlight-dissolve' : 'info-box highlight-insoluble';
+        solExpTitle.textContent = sub.soluble ? `✅ ${sub.name} is Soluble!` : `❌ ${sub.name} is Insoluble!`;
+        solExpBody.innerHTML = sub.desc;
+        solExpDetail.textContent = 'Now try "4. Sediment" to let the mixture stand, or "5. Filter" to separate it.';
+    }
+
+    function startSedimentation() {
+        playClick(460);
+        solStage = 'sedimenting';
+        sedimentProgress = 0;
+        document.getElementById('btnSediment').disabled = true;
+        solBadge.textContent = 'Sedimentation: Standing undisturbed...';
+    }
+
+    function startFiltration() {
+        playPourNoise(0.95);
+        solStage = 'filtering';
+        filterProgress = 0;
+        flowDrops = [];
+        flaskRipple = 0;
+        document.getElementById('btnSediment').disabled = true;
+        document.getElementById('btnFilter').disabled = true;
+        solBadge.textContent = 'Filtering through Filter Paper...';
+    }
+
+    function resetSolLab() {
+        playClick(420);
+        solStage = 'empty';
+        solParticles = [];
+        flowDrops = [];
+        stirTimer = 0;
+        sedimentProgress = 0;
+        filterProgress = 0;
+        flaskRipple = 0;
+        document.getElementById('btnAdd').disabled = false;
+        document.getElementById('btnStir').disabled = true;
+        document.getElementById('btnSediment').disabled = true;
+        document.getElementById('btnFilter').disabled = true;
+        solBadge.textContent = 'Step 1: Choose a substance';
+        solExpBox.className = 'info-box';
+        solExpTitle.textContent = '🧪 Ready to Investigate Solubility';
+        solExpBody.innerHTML = 'Select a substance, add it to water, and stir to test <strong>solubility</strong>. Then try <strong>sedimentation</strong> (letting it stand) and <strong>filtration</strong>.';
+        solExpDetail.textContent = '';
+    }
+
+    function drawSolLab() {
+        fCtx.clearRect(0, 0, fCanvas.width, fCanvas.height);
+        fCtx.fillStyle = '#f8fafc';
+        fCtx.fillRect(0, 0, fCanvas.width, fCanvas.height);
+
+        const sub = substances[selectedSub];
+        const lbx = 85, lby = 200, lbw = 180, lbh = 175;
+        const lWallT = 5, lBaseT = 8;
+        const lInnerX = lbx + lWallT;
+        const lInnerW = lbw - lWallT * 2;
+        const lInnerBottom = lby + lbh - lBaseT;
+        const cx = lbx + lbw / 2;
+        const cy = lby + lbh - 68;
+
+        fCtx.fillStyle = '#334155';
+        fCtx.font = 'bold 13px sans-serif';
+        fCtx.textAlign = 'center';
+        fCtx.fillText('Mixing Beaker (Section)', cx, lby + lbh + 24);
+
+        const waterRatio = (solStage === 'filtering' || solStage === 'filtered') ? Math.max(0.05, 1 - filterProgress) : 1;
+        const wHeight = 126 * waterRatio;
+        const wy = lInnerBottom - wHeight;
+
+        fCtx.save();
+        fCtx.beginPath();
+        fCtx.rect(lInnerX, wy, lInnerW, lInnerBottom - wy);
+        fCtx.clip();
+
+        fCtx.fillStyle = (solStage !== 'empty' && solStage !== 'added') ? sub.dissolvedColor : 'rgba(14, 165, 233, 0.25)';
+        fCtx.fillRect(lInnerX, wy, lInnerW, lInnerBottom - wy);
+
+        if (selectedSub === 'oil' && solStage !== 'empty' && solStage !== 'filtering' && solStage !== 'filtered') {
+            fCtx.fillStyle = 'rgba(250, 204, 21, 0.82)';
+            fCtx.fillRect(lInnerX, wy, lInnerW, 15);
+        }
+
+        if (solStage === 'stirring') {
+            stirTimer = Math.max(0, stirTimer - 0.014);
+            for (let ring = 0; ring < 2; ring++) {
+                const r = 24 + ring * 24;
+                const startA = (Date.now() / 160) * (ring === 0 ? 1 : -0.8);
+                fCtx.beginPath();
+                fCtx.arc(cx, cy, r, startA, startA + Math.PI * 1.35);
+                fCtx.strokeStyle = `rgba(2, 132, 199, ${0.42 * stirTimer})`;
+                fCtx.lineWidth = 2.2;
+                fCtx.stroke();
+            }
+            if (stirTimer <= 0) finishStirring();
+        }
+
+        if (solStage === 'sedimenting') {
+            sedimentProgress += 0.015;
+            if (sedimentProgress >= 1) {
+                sedimentProgress = 1;
+                solStage = 'sedimented';
+                solBadge.textContent = sub.name === 'Sand' ? 'Sediment Settled at Bottom' : 'No Bottom Sediment';
+                solExpBox.className = 'info-box highlight-sediment';
+                solExpTitle.textContent = `⏳ Sedimentation Result: ${sub.name}`;
+                solExpBody.innerHTML = sub.sedimentNote;
+                solExpDetail.textContent = 'You can now click "5. Filter" to separate the remaining mixture.';
+            }
+        }
+
+        if (solStage === 'added' || solStage === 'stirring' || (!sub.soluble && sub.type === 'solid' && solStage !== 'filtering' && solStage !== 'filtered')) {
+            solParticles.forEach((p, idx) => {
+                if (solStage === 'stirring') {
+                    p.angle += p.angularSpeed * (0.6 + stirTimer * 0.9);
+                    const spiralR = p.radius * (0.55 + 0.45 * Math.sin(stirTimer * Math.PI));
+                    const tx = cx + Math.cos(p.angle) * spiralR;
+                    const ty = cy + Math.sin(p.angle) * (spiralR * 0.58);
+                    p.x += (tx - p.x) * 0.25;
+                    p.y += (ty - p.y) * 0.25;
+                    if (sub.soluble) p.alpha = Math.max(0.15, stirTimer);
+                } else if (solStage === 'sedimenting' || solStage === 'sedimented') {
+                    const targetY = lInnerBottom - 8 - (idx % 3) * 5;
+                    p.y += (targetY - p.y) * 0.08;
+                }
+
+                if (p.alpha > 0.05) {
+                    fCtx.save();
+                    fCtx.globalAlpha = p.alpha;
+                    fCtx.beginPath();
+                    fCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    fCtx.fillStyle = sub.color;
+                    fCtx.fill();
+                    fCtx.strokeStyle = sub.border;
+                    fCtx.lineWidth = 1;
+                    fCtx.stroke();
+                    fCtx.restore();
+                }
+            });
+        }
+
+        if (selectedSub === 'sand' && (solStage === 'sedimenting' || solStage === 'sedimented')) {
+            const bandH = 18 * sedimentProgress;
+            fCtx.fillStyle = 'rgba(217, 119, 6, 0.88)';
+            fCtx.fillRect(lInnerX, lInnerBottom - bandH, lInnerW, bandH);
+            if (solStage === 'sedimented') {
+                fCtx.fillStyle = '#fffbeb';
+                fCtx.font = 'bold 10px sans-serif';
+                fCtx.fillText('SEDIMENT', cx, lInnerBottom - 5);
+            }
+        }
+        fCtx.restore();
+
+        drawSectionBeaker(fCtx, lbx, lby, lbw, lbh, lWallT, lBaseT, 6);
+
+        const fx = 420;
+        const fTopY = 118, fConeBottomY = 212, fStemBottomY = 256;
+
+        fCtx.save();
+        fCtx.beginPath();
+        fCtx.moveTo(fx - 76, fTopY);
+        fCtx.lineTo(fx - 13, fConeBottomY);
+        fCtx.lineTo(fx - 13, fStemBottomY);
+        fCtx.lineTo(fx + 13, fStemBottomY);
+        fCtx.lineTo(fx + 13, fConeBottomY);
+        fCtx.lineTo(fx + 76, fTopY);
+        fCtx.lineTo(fx + 69, fTopY);
+        fCtx.lineTo(fx + 7, fConeBottomY - 2);
+        fCtx.lineTo(fx + 7, fStemBottomY);
+        fCtx.lineTo(fx - 7, fStemBottomY);
+        fCtx.lineTo(fx - 7, fConeBottomY - 2);
+        fCtx.lineTo(fx - 69, fTopY);
+        fCtx.closePath();
+        fCtx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+        fCtx.fill('evenodd');
+        fCtx.strokeStyle = '#334155';
+        fCtx.lineWidth = 2;
+        fCtx.stroke();
+        fCtx.restore();
+
+        fCtx.save();
+        fCtx.beginPath();
+        fCtx.moveTo(fx - 65, fTopY + 2);
+        fCtx.lineTo(fx, fConeBottomY - 4);
+        fCtx.lineTo(fx + 65, fTopY - 6);
+        fCtx.lineTo(fx + 57, fTopY - 6);
+        fCtx.lineTo(fx, fConeBottomY - 11);
+        fCtx.lineTo(fx - 57, fTopY + 2);
+        fCtx.closePath();
+        fCtx.fillStyle = '#f8fafc';
+        fCtx.fill();
+        fCtx.strokeStyle = '#64748b';
+        fCtx.setLineDash([4, 3]);
+        fCtx.lineWidth = 1.8;
+        fCtx.stroke();
+        fCtx.setLineDash([]);
+        fCtx.restore();
+
+        const residueRatio = (solStage === 'filtering' || solStage === 'filtered') && !sub.soluble ? filterProgress : 0;
+        if (residueRatio > 0) {
+            const topY = (fConeBottomY - 7) - residueRatio * 46;
+            const halfSpan = residueRatio * 33;
+            fCtx.save();
+            fCtx.beginPath();
+            fCtx.moveTo(fx, fConeBottomY - 7);
+            fCtx.lineTo(fx - halfSpan, topY);
+            fCtx.quadraticCurveTo(fx, topY - 6 * residueRatio, fx + halfSpan, topY);
+            fCtx.closePath();
+            fCtx.fillStyle = sub.color;
+            fCtx.fill();
+            fCtx.strokeStyle = sub.border;
+            fCtx.lineWidth = 1.5;
+            fCtx.stroke();
+
+            const grainCount = Math.floor(14 * residueRatio);
+            for (let i = 0; i < grainCount; i++) {
+                const t = (i + 0.5) / Math.max(1, grainCount);
+                const gy = (fConeBottomY - 9) - t * residueRatio * 34;
+                const spread = ((i % 5) - 2) * 0.22 * halfSpan;
+                fCtx.beginPath();
+                fCtx.arc(fx + spread, gy, 2.2, 0, Math.PI * 2);
+                fCtx.fillStyle = sub.border;
+                fCtx.fill();
+            }
+            fCtx.restore();
+
+            if (solStage === 'filtered') {
+                fCtx.fillStyle = '#7c2d12';
+                fCtx.font = 'bold 11px sans-serif';
+                fCtx.fillText('RESIDUE', fx, topY - 10);
+            }
+        }
+
+        fCtx.fillStyle = '#475569';
+        fCtx.font = 'bold 12px sans-serif';
+        fCtx.textAlign = 'center';
+        fCtx.fillText('Filter Paper & Funnel (Section)', fx, 102);
+
+        const neckTopY = 236, neckBotY = 266, flaskBotY = 376, flaskBaseT = 9, flaskWallT = 5;
+        const neckHalfW = 24, baseHalfW = 78;
+        const innerNeckHalf = neckHalfW - flaskWallT;
+        const innerBaseHalf = baseHalfW - flaskWallT;
+        const innerFlaskBotY = flaskBotY - flaskBaseT;
+        const innerNeckBotY = neckBotY + 2;
+        const innerSlopeH = innerFlaskBotY - innerNeckBotY;
+
+        if (filterProgress > 0) {
+            const fh = 86 * filterProgress;
+            const fy = innerFlaskBotY - fh;
+            const t = Math.max(0, Math.min(1, (fy - innerNeckBotY) / innerSlopeH));
+            const topHalf = innerNeckHalf + (innerBaseHalf - innerNeckHalf) * t;
+
+            fCtx.save();
+            fCtx.beginPath();
+            fCtx.moveTo(fx - innerNeckHalf, neckTopY + 5);
+            fCtx.lineTo(fx - innerNeckHalf, innerNeckBotY);
+            fCtx.lineTo(fx - innerBaseHalf, innerFlaskBotY);
+            fCtx.lineTo(fx + innerBaseHalf, innerFlaskBotY);
+            fCtx.lineTo(fx + innerNeckHalf, innerNeckBotY);
+            fCtx.lineTo(fx + innerNeckHalf, neckTopY + 5);
+            fCtx.closePath();
+            fCtx.clip();
+
+            fCtx.beginPath();
+            fCtx.moveTo(fx - innerBaseHalf, innerFlaskBotY);
+            fCtx.lineTo(fx + innerBaseHalf, innerFlaskBotY);
+            fCtx.lineTo(fx + topHalf, fy);
+            fCtx.lineTo(fx - topHalf, fy);
+            fCtx.closePath();
+            fCtx.fillStyle = sub.soluble ? sub.dissolvedColor : 'rgba(14, 165, 233, 0.28)';
+            fCtx.fill();
+
+            fCtx.beginPath();
+            fCtx.moveTo(fx - topHalf, fy);
+            fCtx.lineTo(fx + topHalf, fy);
+            fCtx.strokeStyle = 'rgba(2, 132, 199, 0.55)';
+            fCtx.lineWidth = 1.8;
+            fCtx.stroke();
+
+            if (flaskRipple > 0.05) {
+                fCtx.beginPath();
+                fCtx.ellipse(fx, fy, (1 - flaskRipple) * Math.min(28, topHalf * 0.65) + 4, 3.5 * flaskRipple, 0, 0, Math.PI * 2);
+                fCtx.strokeStyle = `rgba(2, 132, 199, ${flaskRipple * 0.7})`;
+                fCtx.lineWidth = 1.5;
+                fCtx.stroke();
+                flaskRipple *= 0.92;
+            }
+            fCtx.restore();
+        }
+
+        fCtx.save();
+        fCtx.beginPath();
+        fCtx.moveTo(fx - neckHalfW - 4, neckTopY);
+        fCtx.lineTo(fx + neckHalfW + 4, neckTopY);
+        fCtx.lineTo(fx + neckHalfW + 4, neckTopY + 5);
+        fCtx.lineTo(fx + neckHalfW, neckBotY);
+        fCtx.lineTo(fx + baseHalfW, flaskBotY - 3);
+        fCtx.quadraticCurveTo(fx + baseHalfW, flaskBotY, fx + baseHalfW - 4, flaskBotY);
+        fCtx.lineTo(fx - baseHalfW + 4, flaskBotY);
+        fCtx.quadraticCurveTo(fx - baseHalfW, flaskBotY, fx - baseHalfW, flaskBotY - 3);
+        fCtx.lineTo(fx - neckHalfW, neckBotY);
+        fCtx.lineTo(fx - neckHalfW - 4, neckTopY + 5);
+        fCtx.closePath();
+        fCtx.moveTo(fx - innerNeckHalf, neckTopY + 5);
+        fCtx.lineTo(fx - innerNeckHalf, innerNeckBotY);
+        fCtx.lineTo(fx - innerBaseHalf, innerFlaskBotY);
+        fCtx.lineTo(fx + innerBaseHalf, innerFlaskBotY);
+        fCtx.lineTo(fx + innerNeckHalf, innerNeckBotY);
+        fCtx.lineTo(fx + innerNeckHalf, neckTopY + 5);
+        fCtx.closePath();
+
+        fCtx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+        fCtx.fill('evenodd');
+        fCtx.strokeStyle = '#334155';
+        fCtx.lineWidth = 2;
+        fCtx.stroke();
+        fCtx.restore();
+
+        fCtx.fillStyle = '#334155';
+        fCtx.font = 'bold 13px sans-serif';
+        fCtx.fillText('Conical Flask (Filtrate)', fx, 400);
+
+        if (solStage === 'filtering') {
+            filterProgress += 0.011;
+
+            const streamAlpha = Math.min(1, (1 - filterProgress) * 3.5);
+            fCtx.save();
+            fCtx.beginPath();
+            fCtx.moveTo(fx - 5, 68);
+            fCtx.quadraticCurveTo(fx + Math.sin(Date.now() / 60) * 3, 128, fx, 185);
+            fCtx.strokeStyle = `rgba(14, 165, 233, ${0.55 * streamAlpha})`;
+            fCtx.lineWidth = 6;
+            fCtx.lineCap = 'round';
+            fCtx.stroke();
+
+            const stemWave = Math.sin(Date.now() / 70) * 2;
+            fCtx.beginPath();
+            fCtx.moveTo(fx, fConeBottomY - 4);
+            fCtx.lineTo(fx + stemWave, fStemBottomY);
+            fCtx.strokeStyle = 'rgba(2, 132, 199, 0.72)';
+            fCtx.lineWidth = 5;
+            fCtx.stroke();
+
+            if (filterProgress < 0.96 && Math.random() < 0.45) {
+                flowDrops.push({ y: fStemBottomY + 2, vy: 3.2, r: 3.4 });
+            }
+            const flaskSurfaceY = innerFlaskBotY - 86 * filterProgress;
+            for (let i = flowDrops.length - 1; i >= 0; i--) {
+                const drop = flowDrops[i];
+                drop.vy += 0.25;
+                drop.y += drop.vy;
+                fCtx.beginPath();
+                fCtx.arc(fx, drop.y, drop.r, 0, Math.PI * 2);
+                fCtx.fillStyle = '#0284c7';
+                fCtx.fill();
+                if (drop.y >= flaskSurfaceY) {
+                    flaskRipple = 1;
+                    flowDrops.splice(i, 1);
+                }
+            }
+            fCtx.restore();
+
+            if (filterProgress >= 1) {
+                filterProgress = 1;
+                flowDrops = [];
+                solStage = 'filtered';
+                solBadge.textContent = 'Filtration Complete!';
+                solExpBox.className = 'info-box highlight-filter';
+                solExpTitle.textContent = `🔬 Filtration Result: ${sub.name}`;
+                solExpBody.innerHTML = sub.filterNote;
+                solExpDetail.textContent = sub.soluble
+                    ? 'Notice: Filter paper is completely clean (no residue).'
+                    : 'Notice: Trapped material stays at the bottom of the filter paper cone as the residue.';
+            }
+        }
+
+        requestAnimationFrame(drawSolLab);
+    }
+
+    initParticles();
+    updateExplanation();
+    syncTapButtonState();
+    drawStateLab();
+    drawSolLab();
+</script>
+</body>
+</html>
